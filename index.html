@@ -728,6 +728,9 @@ const Result = (() => {
   }
   return { show, hide, pick: a => a[Math.floor(Math.random()*a.length)] };
 })();
+// The usual you-against-the-computer ending; pass whatever the game has to add.
+const cpuResult = (game, won, o) => Object.assign({ key:game, kicker:game, tag:'vs computer', outcome: won ? 'win' : 'lose',
+  title: won ? ['You','win'] : ['Beaten'], stamp: won ? null : 'Computer wins' }, o);
 const clock = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
 
 // ======================= SPEED =======================
@@ -1281,6 +1284,9 @@ function Klondike(root, ui){
     wrap.appendChild(row2);
     const done = S.found.reduce((n,f)=>n+f.length,0);
     if(done===52 && !won){ won = true; }
+    if(won) Result.show({ key:'klondike', outcome:'win', kicker:'Klondike', tag:'Solitaire', title:['Solved'], stamp: moves<=120 ? 'Sharp' : 'Cleared',
+      big:{ n:moves, label:'moves to put all 52 away' }, line:Result.pick(['Every suit home, Ace to King.', 'Not a card left on the table.', 'The deck came out. Plenty don\'t.']),
+      actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true });
     ui.status(won ? `<span class="win">Solved in ${moves} moves. Nicely played.</span>` :
       `Moves <b>${moves}</b> · On foundations <b>${done}</b>/52 · ${sel ? 'Now tap where it goes.' : 'Drag a card, or tap it and then where it goes.'}`);
   }
