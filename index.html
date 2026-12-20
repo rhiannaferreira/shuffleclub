@@ -419,6 +419,11 @@ function Motion(wrap){
   };
 }
 
+// Drags in progress, so a lost finger (tab hidden, app switch) can't leave a card floating.
+const liveDrags = new Set();
+const dropAllDrags = () => liveDrags.forEach(fn => fn());
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') dropAllDrags(); });
+window.addEventListener('blur', dropAllDrags);
 // Press a card and drag it onto anything marked [data-drop]. A press that barely moves is a tap.
 // o.tap(), o.drop(key, rect) -> true if the move was legal, o.can() -> may this card be picked up now,
 // o.group() -> the elements that travel together (a run of cards in solitaire).
@@ -433,7 +438,11 @@ function dragCard(el, o){
     const els = o.group ? o.group() : [el];
     const rects = els.map(x => x.getBoundingClientRect()), ids = els.map(x => x.dataset.cid);
     const turned = !!el.closest('.flip');
-    let ghost = null, over = null, targets = [], lastX = sx;
+    let ghost = null, over = null, targets = [], lastX = sx, done = false, lastEv = null;
+    // The table re-renders while you drag (the other player moves, an online update lands), which
+    // takes this card out of the page. Phones keep sending the finger's events to that removed card,
+    // and from there they never reach window, so listen on the card as well as on window.
+    const seen = ev => { if(ev === lastEv) return true; lastEv = ev; return false; };
     const hit = (x, y) => {
       let best = null, bd = Infinity;
       for(const [t, r] of targets){
@@ -443,7 +452,7 @@ function dragCard(el, o){
       return best;
     };
     const move = ev => {
-      if(ev.pointerId !== pid) return;
+      if(done || ev.pointerId !== pid || seen(ev)) return;
       const dx = ev.clientX-sx, dy = ev.clientY-sy;
       if(!ghost){
         if(Math.hypot(dx, dy) < 8) return;
@@ -465,8 +474,12 @@ function dragCard(el, o){
       if(t !== over){ if(over) over.classList.remove('over'); over = t; if(t) t.classList.add('over'); }
     };
     const end = ev => {
-      if(ev.pointerId !== pid) return;
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+      if(done || (ev.pointerId !== undefined && ev.pointerId !== pid) || seen(ev)) return;
+      done = true; liveDrags.delete(abort);
+      for(const t of [window, el]){
+        t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', end); t.removeEventListener('pointercancel', end);
+      }
+      el.removeEventListener('touchend', touchEnd); el.removeEventListener('touchcancel', touchEnd);
       if(!ghost){ if(ev.type === 'pointerup' && o.tap) o.tap(); return; }
       if(over) over.classList.remove('over');
       ids.forEach(i => i && lifted.delete(i));
@@ -485,7 +498,14 @@ function dragCard(el, o){
       const a = ghost.animate([{transform:ghost.style.transform}, {transform:`translate(${r.left-rects[0].left}px,${r.top-rects[0].top}px)`}], {duration:220, easing:EASE, fill:'forwards'});
       a.onfinish = a.oncancel = () => { ghost.remove(); home.forEach(x => x.classList.remove('lifted')); };
     };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    const abort = () => end({type:'pointercancel', pointerId:pid});
+    // Touch events also land on the removed card; use them as a backstop for a lost pointerup.
+    const touchEnd = ev => { if(!ev.targetTouches.length) end({type: ev.type === 'touchend' ? 'pointerup' : 'pointercancel', pointerId:pid}); };
+    for(const t of [window, el]){
+      t.addEventListener('pointermove', move); t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+    }
+    el.addEventListener('touchend', touchEnd); el.addEventListener('touchcancel', touchEnd);
+    liveDrags.add(abort);
   });
 }
 // Online play. Uses direct peer-to-peer tables (js/net.js); falls back to the claude.ai live room
