@@ -285,6 +285,7 @@ details.rules p{margin:8px 0;max-width:65ch;color:var(--paper)}
 </style>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/net.js"></script>
+<script src="js/chat.js"></script>
 </head>
 <body>
 
@@ -634,7 +635,7 @@ function Speed(root, ui){
   let cpuTimer=null, cpuLift=null; const refillT=[null,null];
   const seenWas=[null,null], seenAt=[0,0];   // guest: what each pile showed just before it last changed
   // online state
-  let room=null, net=null; // net = {role:'host'|'guest', code, guestPeer, unsubs:[]}
+  let room=null, net=null; // net = {role:'host'|'guest', code, guestPeer, unsubs:[], talk}
 
   const clearTimers = () => { timers.forEach(t => clearTimeout(t)); timers=[]; cpuTimer=null; cpuLift=null; refillT[0]=refillT[1]=null; };
   const later = (fn, ms) => { const t=setTimeout(fn, ms); timers.push(t); return t; };
@@ -644,7 +645,7 @@ function Speed(root, ui){
   function stop(){
     clearTimers();
     if(keyHandler){ window.removeEventListener('keydown', keyHandler); keyHandler=null; }
-    if(net){ net.unsubs.forEach(u => { try{ u(); }catch(e){} }); if(net.room) net.room.leave().catch(()=>{}); net=null; }
+    if(net){ net.unsubs.forEach(u => { try{ u(); }catch(e){} }); if(net.talk) net.talk.close(); if(net.room) net.room.leave().catch(()=>{}); net=null; }
   }
 
   // ----- mode picker -----
@@ -931,9 +932,9 @@ function Speed(root, ui){
     wrap.appendChild(box); ui.status('Waiting for your friend…');
     net.unsubs.push(r.onPeers(ch => {
       const others = ch.peers.filter(p => !p.sameTab && p.kind==='viewer');
-      if(!net.guestPeer && others.length){ net.guestPeer = others[0].peer; start('host'); }
+      if(!net.guestPeer && others.length){ net.guestPeer = others[0].peer; startTalk(r); start('host'); }
       else if(net.guestPeer && ch.left.some(p => p.peer===net.guestPeer)){
-        net.guestPeer=null; clearTimers(); if(S && S.phase!=='over'){ S.phase='wait'; view=SpeedRules.view(S, now()); draw(); }
+        net.guestPeer=null; if(net.talk) net.talk.away(); clearTimers(); if(S && S.phase!=='over'){ S.phase='wait'; view=SpeedRules.view(S, now()); draw(); }
         ui.status('Your friend left. The game starts again when someone joins with code ' + code + '.');
       }
     }));
@@ -972,9 +973,16 @@ function Speed(root, ui){
       view = v; draw();
     }));
     net.unsubs.push(r.onPeers(ch => {
-      if(hostPeer && ch.left.some(p => p.peer===hostPeer) && view){ view = {...view, ph:'wait'}; draw(); }
+      if(hostPeer && ch.left.some(p => p.peer===hostPeer)){ if(net.talk) net.talk.away(); if(view){ view = {...view, ph:'wait'}; draw(); } }
     }));
+    startTalk(r);
     r.emit('hello', {}).catch(()=>{});
+  }
+  // Table talk: chat with the other player for as long as you share a table.
+  function startTalk(r){
+    if(!net || !window.TableTalk) return;
+    if(net.talk){ net.talk.back(); return; }
+    net.talk = window.TableTalk.open(r, { them: 'Friend' });
   }
   function validView(v){
     const okCard = c => Number.isInteger(c) && c>=0 && c<52;
