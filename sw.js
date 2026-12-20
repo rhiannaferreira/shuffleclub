@@ -1,11 +1,12 @@
 // Shuffle Club service worker: keeps the table playable offline.
 // Bump VERSION whenever a shipped file changes so phones pick up the new build.
-const VERSION = 'sc-v4';
+const VERSION = 'sc-v6';
 const SHELL = [
   './',
   'index.html',
   'manifest.webmanifest',
   'js/net.js',
+  'js/chat.js',
   'vendor/peerjs.min.js',
   'icons/icon.svg',
   'icons/icon-192.png',
