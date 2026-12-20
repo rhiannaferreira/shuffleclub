@@ -217,6 +217,75 @@ details.rules p{margin:8px 0;max-width:65ch;color:var(--paper)}
 .sp-over{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;background:var(--paper);color:var(--ink);border:var(--line);border-radius:16px;box-shadow:var(--pop);padding:22px;max-width:420px;width:100%}
 .sp-over h3{font-size:56px;font-weight:900}
 .sp-over p{margin:0}
+/* ---------- Result screen (shared by every game) ----------
+   The end of a game is a printed fight poster slapped over the table. Win: the poster slams down on a spinning
+   butter/tomato sunburst and the deck bursts out from behind it. Lose: it hangs off one pin, swinging, with a
+   tomato rubber stamp across it. Draw: same poster, cobalt rays, no fireworks. */
+.res{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;
+  padding:max(20px, env(safe-area-inset-top, 0px)) 18px max(20px, env(safe-area-inset-bottom, 0px));
+  background:rgba(21,19,28,.62);animation:res-fade .22s ease-out both}
+.res-rays{position:absolute;left:50%;top:46%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;pointer-events:none;
+  background:repeating-conic-gradient(var(--butter) 0 6deg, var(--tomato) 6deg 12deg);
+  -webkit-mask:radial-gradient(circle, #000 0 2px, #0000 2.6px) 0 0/7px 7px, radial-gradient(closest-side, #000 0 22%, #0000 62%);
+  -webkit-mask-composite:source-in;mask:radial-gradient(circle, #000 0 2px, #0000 2.6px) 0 0/7px 7px intersect, radial-gradient(closest-side, #000 0 22%, #0000 62%);
+  animation:res-spin 60s linear infinite, res-fade .6s ease-out both}
+.res.lose{background:rgba(21,19,28,.78)}
+.res.lose .res-rays{background:repeating-conic-gradient(var(--cobalt) 0 6deg, var(--cobalt-deep) 6deg 12deg);animation:res-fade .6s ease-out both}
+.res.draw .res-rays{background:repeating-conic-gradient(var(--butter) 0 6deg, var(--cobalt) 6deg 12deg)}
+.res-stage{position:relative;width:min(430px, 100%);max-height:100%;display:flex;justify-content:center}
+.res.win .res-stage,.res.draw .res-stage{animation:res-shake .32s .42s both}
+.res-poster{--tw:min(430px, 100vw - 36px);position:relative;width:100%;background:var(--paper);color:var(--ink);border:var(--line);border-radius:18px;
+  box-shadow:7px 7px 0 var(--ink), 13px 13px 0 var(--tomato);display:flex;flex-direction:column;align-items:center;text-align:center;padding-bottom:18px;
+  max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;
+  rotate:-2deg;animation:res-slam .5s cubic-bezier(.2,1.35,.45,1) both}
+.res.lose .res-poster{background:var(--paper-2);box-shadow:7px 7px 0 var(--ink), 13px 13px 0 var(--cobalt-deep);transform-origin:50% -8px;rotate:1.5deg;
+  animation:res-drop .35s cubic-bezier(.4,0,.9,.6) both, res-swing 1.6s .35s cubic-bezier(.3,0,.3,1) both}
+.res.lose .res-stage::before{content:"";position:absolute;z-index:2;left:50%;top:-9px;width:18px;height:18px;margin-left:-9px;border-radius:50%;
+  background:var(--tomato);border:3px solid var(--ink);box-shadow:2px 2px 0 var(--ink);animation:res-fade .2s .3s both}
+.res-kick{align-self:stretch;display:flex;justify-content:space-between;gap:12px;background:var(--ink);color:var(--butter);border-radius:13px 13px 0 0;
+  font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:.14em;text-transform:uppercase;padding:9px 16px 8px;line-height:1}
+.res-kick span:last-child{color:var(--paper)}
+.res-title{--len:4;font-size:min(150px, calc((var(--tw) - 44px) / (var(--len) * .56)));font-weight:900;line-height:.8;letter-spacing:-.01em;margin:22px 14px 6px;
+  color:var(--butter);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink), 8px 8px 0 var(--tomato)}
+.res-title span{display:block;animation:res-word .45s calc(.18s + var(--i) * .11s) cubic-bezier(.2,1.7,.4,1) both}
+.res.lose .res-title{color:var(--paper);text-shadow:4px 4px 0 var(--ink), 8px 8px 0 var(--cobalt)}
+.res.lose .res-title span{animation-name:res-sag}
+.res.draw .res-title{text-shadow:4px 4px 0 var(--ink), 8px 8px 0 var(--cobalt)}
+.res-stamp{position:absolute;z-index:1;top:40px;right:10px;rotate:11deg;font-family:var(--display);font-weight:900;font-size:21px;letter-spacing:.06em;text-transform:uppercase;line-height:1;
+  color:var(--tomato);background:var(--paper);border:4px solid currentColor;border-radius:9px;padding:6px 10px 5px;box-shadow:0 0 0 2px var(--paper);
+  animation:res-stamp .3s .62s cubic-bezier(.2,1.6,.4,1) both}
+.res.lose .res-stamp{position:relative;top:auto;right:auto;margin:6px 0 2px;rotate:-7deg;font-size:clamp(30px, 10vw, 46px);padding:6px 14px 4px;border-width:5px;background:none;box-shadow:none;white-space:nowrap;
+  -webkit-mask-image:var(--grit);mask-image:var(--grit);mix-blend-mode:multiply;animation-delay:1s}
+.res{--grit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.res-big{display:flex;align-items:center;gap:12px;margin:12px 18px 0;animation:res-fade .3s .5s both}
+.res-big b{font-family:var(--display);font-weight:900;font-size:72px;line-height:.78;color:var(--tomato);-webkit-text-stroke:2.5px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink);font-variant-numeric:tabular-nums}
+.res-big span{max-width:15ch;text-align:left;font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.2}
+.res.lose .res-big b{color:var(--cobalt)}
+.res-line{margin:12px 22px 0;max-width:34ch;font-size:15px;font-weight:500;color:#3b3546;animation:res-fade .3s .6s both}
+.res-stats{align-self:stretch;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:16px 0 0;border-block:2px dashed var(--ink);animation:res-fade .3s .7s both}
+.res-stats div{display:flex;flex-direction:column;gap:3px;padding:9px 6px 8px;min-width:0}
+.res-stats div+div{border-left:2px dashed var(--ink)}
+.res-stats span{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#3b3546}
+.res-stats b{font-family:var(--display);font-weight:900;font-size:28px;line-height:.9;font-variant-numeric:tabular-nums}
+.res-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px;padding-inline:16px;animation:res-fade .3s .8s both}
+.res-acts p{margin:0;font-weight:600}
+.res-peek{margin-top:10px;background:none;border:0;padding:4px 8px;font-size:13px;font-weight:600;color:#3b3546;text-decoration:underline;text-underline-offset:3px}
+.res-chip{display:none}
+.res.peek{background:none;pointer-events:none}
+.res.peek .res-rays,.res.peek .res-stage,.res.peek .res-fly{display:none}
+.res.peek .res-chip{display:block;position:fixed;right:max(16px, env(safe-area-inset-right, 0px));bottom:max(18px, env(safe-area-inset-bottom, 0px));pointer-events:auto}
+.res-fly{position:absolute;left:50%;top:46%;--cw:44px;margin:-31px 0 0 -22px;pointer-events:none;will-change:transform}
+.res-fly .card{box-shadow:2px 2px 0 var(--ink)}
+@keyframes res-fade{from{opacity:0}}
+@keyframes res-spin{to{rotate:360deg}}
+@keyframes res-slam{0%{opacity:0;scale:1.9;rotate:-9deg}55%{opacity:1;scale:.96;rotate:-1deg}100%{scale:1}}
+@keyframes res-shake{20%{translate:-7px 4px}40%{translate:6px -3px}60%{translate:-4px 2px}80%{translate:2px -1px}}
+@keyframes res-word{from{opacity:0;scale:.3;rotate:-10deg}}
+@keyframes res-sag{from{opacity:0;translate:0 -40px}}
+@keyframes res-stamp{0%{opacity:0;scale:2.6}100%{opacity:1}}
+@keyframes res-drop{from{opacity:0;translate:0 -70vh}}
+@keyframes res-swing{0%{rotate:-11deg}22%{rotate:8deg}42%{rotate:-5deg}60%{rotate:3.5deg}78%{rotate:.5deg}100%{rotate:1.5deg}}
+
 
 /* ---------- Hold'em ---------- */
 .pk{--cw:min(74px, calc((min(100vw, 780px) - 32px - 4 * 8px) / 5));display:flex;flex-direction:column;gap:16px;align-items:center}
@@ -548,6 +617,7 @@ function buildMenu(){
   }
 }
 function route(){
+  Result.hide();
   if(current && current.stop) current.stop();
   const key = location.hash.slice(1);
   const g = GAMES[key];
@@ -563,8 +633,105 @@ function route(){
   window.scrollTo(0,0);
 }
 $('back').addEventListener('click', () => { location.hash = ''; });
-$('newgame').addEventListener('click', () => current && current.newGame());
+$('newgame').addEventListener('click', () => { Result.hide(); if(current) current.newGame(); });
 window.addEventListener('hashchange', route);
+
+// ======================= RESULT SCREEN =======================
+// One end-of-game moment for every game: Result.show({...}) puts the poster over the table, Result.hide() takes it down.
+// Games can call show() from paint(): while a screen with the same `key` is up (or on its way), nothing happens again.
+//   outcome 'win' | 'lose' | 'draw'      kicker / tag  left and right of the ink band on top
+//   title   string or array of lines     stamp         the rubber stamp
+//   big     {n, label} the hero number   line          one sentence under it
+//   stats   [[label, value], ...]        actions       [{label, fn, primary}]  (wait: text shown instead, e.g. guests)
+//   peek    true lets you hide the poster to look at the final table      delay  ms to let the last move land first
+const Result = (() => {
+  let el=null, key=null, timer=null;
+  const rnd = (a, b) => a + Math.random()*(b-a);
+  function hide(){ clearTimeout(timer); timer=null; if(el){ el.remove(); el=null; } key=null; }
+  function show(o){
+    const k = o.key || o.title;
+    if(key===k && (el || timer)) return;
+    hide(); key=k;
+    timer = setTimeout(() => { timer=null; open(o); }, o.delay ?? 750);
+  }
+  function open(o){
+    const lines = Array.isArray(o.title) ? o.title : String(o.title).split(' ');
+    el = h('div', 'res ' + (o.outcome || 'draw'));
+    el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','res-title');
+    const stage = h('div','res-stage'), poster = h('div','res-poster');
+    const stamp = o.stamp ? `<div class="res-stamp">${o.stamp}</div>` : '';
+    poster.innerHTML = `<div class="res-kick"><span>${o.kicker||''}</span><span>${o.tag||''}</span></div>`
+      + (o.stamp && o.outcome!=='lose' ? stamp : '')
+      + `<h3 class="res-title" id="res-title" style="--len:${Math.max(3, ...lines.map(l => String(l).length))}">${lines.map((l,i) => `<span style="--i:${i}">${l}</span>`).join('')}</h3>`
+      + (o.stamp && o.outcome==='lose' ? stamp : '') // a loss gets stamped right across the middle
+      + (o.big ? `<div class="res-big"><b>${o.big.n}</b><span>${o.big.label}</span></div>` : '')
+      + (o.line ? `<p class="res-line">${o.line}</p>` : '')
+      + (o.stats && o.stats.length ? `<div class="res-stats">${o.stats.map(([a,b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>` : '');
+    const acts = h('div','res-acts');
+    if(o.wait) acts.appendChild(h('p', null, o.wait));
+    (o.actions || []).forEach(a => {
+      const b = h('button', 'btn big' + (a.primary ? ' primary' : ''), a.label);
+      b.addEventListener('click', () => { hide(); a.fn(); });
+      acts.appendChild(b);
+    });
+    poster.appendChild(acts);
+    const chip = h('button','btn primary res-chip','Show result');
+    if(o.peek){
+      const pk = h('button','res-peek','See the table');
+      pk.addEventListener('click', () => { el.classList.add('peek'); chip.focus({preventScroll:true}); });
+      poster.appendChild(pk);
+      chip.addEventListener('click', () => { el.classList.remove('peek'); });
+    }
+    stage.appendChild(poster);
+    el.append(h('div','res-rays'), stage, chip);
+    document.body.appendChild(el);
+    const first = acts.querySelector('.btn.primary') || acts.querySelector('.btn');
+    if(first) setTimeout(() => el && !el.classList.contains('peek') && first.focus({preventScroll:true}), 600);
+    countUp(poster.querySelector('.res-big b'));
+    if(o.outcome==='win') burst(stage, 26); else if(o.outcome==='lose') drift(stage, 7);
+  }
+  // The hero number ticks up from zero while the poster lands.
+  function countUp(b){
+    const n = b ? +b.textContent : NaN;
+    if(!b || !Number.isInteger(n) || n<2 || reducedMotion.matches) return;
+    const t0 = performance.now() + 450, D = Math.min(900, 300 + n*40);
+    b.textContent = '0';
+    const tick = t => { if(!b.isConnected) return; const p = Math.max(0, Math.min(1, (t-t0)/D));
+      b.textContent = Math.round(n * (1 - (1-p)**3)); if(p<1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  // Win: the deck bursts out from behind the poster and falls away under gravity; half fly in front of it.
+  function burst(stage, n){
+    if(reducedMotion.matches) return;
+    for(let i=0;i<n;i++){
+      const fly = h('div','res-fly'); fly.appendChild(cardEl({ r:1+Math.floor(Math.random()*13), s:SUITS[i%4], up:true }));
+      if(i%4===0) el.appendChild(fly); else el.insertBefore(fly, stage);
+      const D = rnd(1.5, 2.3), vx = rnd(-1, 1) * rnd(220, 640), vy = -rnd(780, 1300), g = 1500, spin = rnd(-1, 1) * 720, kf = [];
+      for(let s=0;s<=16;s++){ const t = D*s/16;
+        kf.push({ transform:`translate(${vx*t}px, ${vy*t + g*t*t/2}px) rotate(${spin*t/D}deg) scale(${s ? 1 : .4})`, opacity: s>13 ? (16-s)/3 : 1 }); }
+      fly.animate(kf, { duration:D*1000, delay:380 + i*18, easing:'linear', fill:'both' }).onfinish = () => fly.remove();
+    }
+  }
+  // Lose: a few face-down cards slip off the top and tumble past, slowly.
+  function drift(stage, n){
+    if(reducedMotion.matches) return;
+    const H = innerHeight;
+    for(let i=0;i<n;i++){
+      const fly = h('div','res-fly'); fly.appendChild(cardEl({}, false)); el.insertBefore(fly, stage);
+      const x = rnd(-.48, .48) * innerWidth, r0 = rnd(-30, 30), r1 = r0 + rnd(-140, 140);
+      fly.animate([
+        { transform:`translate(${x}px, ${-H*.6}px) rotate(${r0}deg)` },
+        { transform:`translate(${x + rnd(-40,40)}px, ${-H*.05}px) rotate(${(r0+r1)/2}deg)`, offset:.45 },
+        { transform:`translate(${x + rnd(-80,80)}px, ${H*.65}px) rotate(${r1}deg)` }
+      ], { duration:rnd(2400, 3400), delay:500 + i*260, easing:'cubic-bezier(.45,0,.75,1)', fill:'both' }).onfinish = () => fly.remove();
+    }
+  }
+  return { show, hide, pick: a => a[Math.floor(Math.random()*a.length)] };
+})();
+// The usual you-against-the-computer ending; pass whatever the game has to add.
+const cpuResult = (game, won, o) => Object.assign({ key:game, kicker:game, tag:'vs computer', outcome: won ? 'win' : 'lose',
+  title: won ? ['You','win'] : ['Beaten'], stamp: won ? null : 'Computer wins' }, o);
+const clock = ms => { const s = Math.max(0, Math.round(ms/1000)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
 
 // ======================= SPEED =======================
 // Cards are encoded as numbers 0..51 (suit*13 + rank-1) so state is tiny enough to send over the room.
@@ -795,7 +962,18 @@ function Speed(root, ui){
   }
 
   // ----- drawing -----
-  const draw = () => fx.run(() => render(view, me()));
+  const draw = () => { track(view); fx.run(() => render(view, me())); };
+  // Round bookkeeping for the result screen: when the race started, and the running score in this mode.
+  let clock0=0, round=0, lastPh=null, tally=[0,0,0], tallyMode=null;
+  function track(v){
+    const ph = v ? v.ph : null;
+    if(ph!=='over') Result.hide();
+    if(mode!==tallyMode){ tally=[0,0,0]; round=0; tallyMode=mode; }
+    if(ph==='count' && lastPh!=='count'){ clock0=0; round++; }
+    if(ph==='play' && !clock0) clock0=now();
+    if(ph==='over' && lastPh!=='over'){ const w = v.w===-1 ? 2 : v.w; tally[w]++; if(clock0) clock0 = now() - clock0; }
+    lastPh = ph;
+  }
   function render(v, me){
     wrap.innerHTML='';
     if(!v) return;
@@ -890,20 +1068,36 @@ function Speed(root, ui){
   }
   const cardsLeft = (v, p) => v.h[p].filter(c => c!=null).length + v.d[p];
   function renderOver(v, me){
-    const box = h('div','sp-over');
-    let title, line;
-    if(v.w===-1){ title='Draw'; line='No cards left to flip and you finished level.'; }
-    else if(mode==='local'){ title=`Player ${v.w===0?1:2} wins`; line='Every card played. Run it back?'; }
-    else if(v.w===me){ title='You win'; line = (mode==='cpu' ? 'Faster than the machine.' : 'You emptied your hand first.') + ` They still had ${cardsLeft(v, 1-me)} to go.`; }
-    else { title = mode==='cpu' ? 'Computer wins' : 'Friend wins'; line=`So close: you had ${cardsLeft(v, me)} left. Again?`; }
-    box.innerHTML = `<h3>${title}</h3><p>${line}</p>`;
-    const row = h('div','controls');
-    if(mode!=='guest'){ const again=h('button','btn primary big','Rematch'); again.addEventListener('click',()=>start(mode)); row.appendChild(again); }
-    else row.appendChild(h('p', null, 'Waiting for the host to start a rematch…'));
-    const change=h('button','btn','Change mode'); change.addEventListener('click',()=>{ S=null; mode=null; newGame(); }); row.appendChild(change);
-    box.appendChild(row); wrap.appendChild(box);
+    const opp = 1-me, mine = cardsLeft(v, me), theirs = cardsLeft(v, opp), them = mode==='cpu' ? 'the computer' : 'your friend';
+    const kicker = 'Speed · ' + ({cpu:'vs computer', local:'one screen', host:'online', guest:'online'}[mode] || '');
+    const series = mode==='local' ? `${tally[0]}–${tally[1]}` : `${tally[me]}–${tally[opp]}`;
+    const stats = [['Race', clock0 ? clock(clock0) : '–'], [mode==='local' ? 'P1 – P2' : 'Series', series]];
+    const actions = [];
+    if(mode!=='guest') actions.push({ label:'Rematch', primary:true, fn:() => start(mode) });
+    actions.push({ label:'Change mode', fn:() => { S=null; mode=null; newGame(); } });
+    const o = { key:`speed-${mode}-${round}`, kicker, tag:`Round ${round}`, stats, actions, delay:450,
+      wait: mode==='guest' ? 'Waiting for the host to deal a rematch…' : null };
+    if(v.w===-1){
+      Object.assign(o, { outcome:'draw', title:['Dead','heat'], stamp:'Level',
+        big:{ n:mine, label:'cards each when the spares ran out' }, line:'Nobody could move and nothing was left to flip.' });
+    } else if(mode==='local'){
+      const w = v.w, l = 1-v.w;
+      Object.assign(o, { outcome:'win', title:[`Player ${w+1}`, 'wins'], stamp: theirsStamp(cardsLeft(v, l)),
+        big:{ n:cardsLeft(v, l), label:`cards Player ${l+1} still had` }, line:Result.pick(['Every card played. Swap seats and run it back.', 'Clean hands. Best of three?', 'Out first, fair and square.']) });
+    } else if(v.w===me){
+      Object.assign(o, { outcome:'win', title:['You','win'], stamp: theirsStamp(theirs),
+        big:{ n:theirs, label:`cards ${them} was still holding` },
+        line: mode==='cpu' ? Result.pick(['Faster than the machine.', 'Out-thought and out-dealt the computer.', 'Your hands beat its clock.'])
+                           : Result.pick(['You emptied your hand first.', 'Quicker on the draw.', 'Tell them it was close. It wasn\'t.']) });
+    } else {
+      Object.assign(o, { outcome:'lose', title: mine<=3 ? ['So','close'] : ['Beaten'], stamp: mode==='cpu' ? 'Computer wins' : 'Friend wins',
+        big:{ n:mine, label: mine===1 ? 'card from the win' : 'cards from the win' },
+        line: mine<=3 ? Result.pick(['One more flip and it was yours.', 'A whisker in it. Go again.']) : Result.pick(['Shake out your hands and go again.', 'Watch the piles, not your hand.', 'It got there first this time.']) });
+    }
+    Result.show(o);
     ui.status(v.w===me && mode!=='local' ? '<span class="win">Winner.</span>' : 'Round over.');
   }
+  const theirsStamp = n => n>=12 ? 'Blowout' : n>=6 ? 'Clear win' : 'Photo finish';
 
   // ----- online -----
   async function hostGame(){
@@ -1090,6 +1284,9 @@ function Klondike(root, ui){
     wrap.appendChild(row2);
     const done = S.found.reduce((n,f)=>n+f.length,0);
     if(done===52 && !won){ won = true; }
+    if(won) Result.show({ key:'klondike', outcome:'win', kicker:'Klondike', tag:'Solitaire', title:['Solved'], stamp: moves<=120 ? 'Sharp' : 'Cleared',
+      big:{ n:moves, label:'moves to put all 52 away' }, line:Result.pick(['Every suit home, Ace to King.', 'Not a card left on the table.', 'The deck came out. Plenty don\'t.']),
+      actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true });
     ui.status(won ? `<span class="win">Solved in ${moves} moves. Nicely played.</span>` :
       `Moves <b>${moves}</b> · On foundations <b>${done}</b>/52 · ${sel ? 'Now tap where it goes.' : 'Drag a card, or tap it and then where it goes.'}`);
   }
@@ -1154,7 +1351,9 @@ function Blackjack(root, ui){
   function next(){
     if(phase!=='done') return;
     P=[];D=[]; phase='bet'; bet=Math.min(lastBet, bank);
-    if(bank<5){ bank=500; bet=25; result='Out of chips, so the house spotted you 500.'; store.set('bj-bank',bank);}
+    if(bank<5){ bank=500; bet=25; result='Out of chips, so the house spotted you 500.'; store.set('bj-bank',bank);
+      Result.show({ key:'bj-broke', kicker:'Blackjack', tag:'vs dealer', outcome:'lose', title:['Cleaned','out'], stamp:'House wins',
+        big:{ n:500, label:'fresh chips, on the house' }, line:'You lost the lot. Take the stake and try again.', actions:[{ label:'Back to the table', primary:true, fn:() => {} }], peek:true }); }
     fx.sweep('tray'); render();
   }
   function seat(label, hand, showTotal){
@@ -1241,7 +1440,10 @@ function War(root, ui){
     const tag = warHere ? (warHere>1 ? `Double war! ` : `War! `) : '';
     msg = winner==='A' ? `<span class="win">${tag}You take ${pile.length} cards.</span>` : `<span class="lose">${tag}Computer takes ${pile.length} cards.</span>`;
     if(!A.length || !B.length){ over=true; auto=false;
-      msg = A.length ? `<span class="win">You collected all 52 cards in ${rounds} rounds.</span>` : `<span class="lose">The computer won after ${rounds} rounds.</span>`; }
+      msg = A.length ? `<span class="win">You collected all 52 cards in ${rounds} rounds.</span>` : `<span class="lose">The computer won after ${rounds} rounds.</span>`;
+      Result.show(cpuResult('War', !!A.length, { stamp: A.length ? 'All 52' : 'Computer wins', big:{ n:rounds, label:'rounds of flipping' },
+        stats:[['Wars', wars], ['Cards', A.length ? '52–0' : '0–52']], line: A.length ? 'Every card in the deck is yours.' : 'The computer took the whole deck.',
+        actions:[{ label:'Deal again', primary:true, fn:newGame }] })); }
     render();
     if(auto && !over) later(flip, 650);
   }
@@ -1315,7 +1517,10 @@ function Eights(root, ui){
   }
   function pass(){ if(turn!=='p' || !drew || choosing || over) return; msg='You passed.'; endPlayer(true); }
   function endPlayer(){
-    if(!P.length){ over=true; msg='<span class="win">You played your last card. You win!</span>'; return render(); }
+    if(!P.length){ over=true; msg='<span class="win">You played your last card. You win!</span>';
+      Result.show(cpuResult('Crazy Eights', true, { stamp: C.length>=8 ? 'Blowout' : 'Out first', big:{ n:C.length, label:'cards the computer was still holding' },
+        line:'Last card down.', actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true }));
+      return render(); }
     turn='c'; drew=0; render();
     later(() => cpuStep(0), 800);
   }
@@ -1333,7 +1538,10 @@ function Eights(root, ui){
       if(c.r===8){ const counts={}; C.forEach(x=>{ if(x.r!==8) counts[x.s]=(counts[x.s]||0)+1; }); suit = Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0] || SUITS[Math.floor(Math.random()*4)]; msg=`${drewTxt}Computer played an 8 and chose ${suit}.`; }
       else { suit=c.s; msg=`${drewTxt}Computer played ${rankLabel(c.r)}${c.s}.`; }
     }
-    if(!C.length){ over=true; msg='<span class="lose">The computer went out first.</span>'; return render(); }
+    if(!C.length){ over=true; msg='<span class="lose">The computer went out first.</span>';
+      Result.show(cpuResult('Crazy Eights', false, { title: P.length<=2 ? ['So','close'] : ['Beaten'], big:{ n:P.length, label: P.length===1 ? 'card left in your hand' : 'cards left in your hand' },
+        line:'The computer went out first.', actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true }));
+      return render(); }
     turn='p'; msg += ' Your turn.'; render();
   }
   const render = () => fx.run(paint);
@@ -1387,7 +1595,12 @@ function Memory(root, ui){
       moves++;
       const [a,b]=open;
       if(a.key===b.key){ a.state=b.state='done'; open=[];
-        if(cards.every(x=>x.state==='done')){ done=true; clearInterval(timer); if(best==null || moves<best){ best=moves; store.set('mem-best',best); } } }
+        if(cards.every(x=>x.state==='done')){ done=true; clearInterval(timer);
+        const first = best==null, pb = first || moves<best; if(pb){ best=moves; store.set('mem-best',best); }
+        Result.show({ key:'memory', outcome:'win', kicker:'Memory', tag:'Solo', title:['All','pairs'], stamp: pb && !first ? 'New best' : moves<=12 ? 'Sharp' : null,
+          big:{ n:moves, label:'moves to clear the board' }, stats:[['Time', fmt(secs())], ['Best', `${best} moves`]],
+          line: moves<=10 ? 'That is barely any wrong guesses.' : Result.pick(['Every pair found.', 'Board cleared.']),
+          actions:[{ label:'Shuffle again', primary:true, fn:newGame }] }); } }
       else { lock=true; clearTimeout(flipBack); flipBack=setTimeout(()=>{ a.state=b.state='down'; open=[]; lock=false; render(); }, 1000); }
     }
     render();
@@ -1594,11 +1807,12 @@ function Holdem(root, ui){
   function paint(){
     wrap.innerHTML='';
     if(busted || P.filter(p=>!p.out).length<2){
-      const box = h('div','sp-over');
       const won = !busted;
-      box.innerHTML = `<h3>${won ? 'Table cleared' : 'Busted'}</h3><p>${won ? `You took every chip in ${handNo} hands.` : `You ran out of chips after ${handNo} hands.`}</p>`;
-      const b=h('button','btn primary big', won ? 'New table' : 'Buy back in'); b.addEventListener('click', newGame); box.appendChild(b);
-      wrap.appendChild(box); ui.status(won ? '<span class="win">Every chip is yours.</span>' : '<span class="lose">Out of chips.</span>'); return;
+      Result.show({ key:'holdem', kicker:"Texas Hold'em", tag:'4 players', outcome: won ? 'win' : 'lose', title: won ? ['Table','cleared'] : ['Busted'],
+        stamp: won ? 'Every chip' : 'Out of chips', big:{ n:handNo, label:'hands played' },
+        line: won ? 'Three opponents, zero chips left between them.' : 'Your stack ran dry. Buy back in and take another seat.',
+        actions:[{ label: won ? 'New table' : 'Buy back in', primary:true, fn:newGame }] });
+      ui.status(won ? '<span class="win">Every chip is yours.</span>' : '<span class="lose">Out of chips.</span>'); return;
     }
     const opps = h('div','pk-opps'); [1,2,3].forEach(i => opps.appendChild(seatEl(P[i], i))); wrap.appendChild(opps);
     const mid = h('div','pk-mid');
@@ -1784,7 +1998,14 @@ function Golf(root, ui){
     if(phase==='end'){
       const ctr=h('div','controls');
       if(hole<HOLES){ const b=h('button','btn primary big',`Tee off hole ${hole+1}`); b.addEventListener('click',()=>{ if(phase!=='end') return; hole++; starter=1-starter; deal(); }); ctr.appendChild(b); }
-      else { const res = totals[0]<totals[1] ? 'You win the round' : totals[0]>totals[1] ? 'Computer wins the round' : 'All square'; ctr.appendChild(h('div','total', `${res}: ${totals[0]} to ${totals[1]}`)); const b=h('button','btn primary big','Play 9 more'); b.addEventListener('click',newGame); ctr.appendChild(b); }
+      else { const res = totals[0]<totals[1] ? 'You win the round' : totals[0]>totals[1] ? 'Computer wins the round' : 'All square';
+        const gap = Math.abs(totals[0]-totals[1]);
+        Result.show(totals[0]===totals[1] ? { key:'golf', kicker:'Golf', tag:'9 holes', outcome:'draw', title:['All','square'], stamp:'Level',
+            big:{ n:totals[0], label:'strokes each after nine' }, actions:[{ label:'Play 9 more', primary:true, fn:newGame }], peek:true }
+          : cpuResult('Golf', totals[0]<totals[1], { tag:'9 holes', stamp: totals[0]<totals[1] ? (gap>=15 ? 'Blowout' : 'Low card') : 'Computer wins',
+            big:{ n:gap, label: totals[0]<totals[1] ? (gap===1 ? 'stroke clear' : 'strokes clear') : (gap===1 ? 'stroke behind' : 'strokes behind') },
+            stats:[['You', totals[0]], ['Computer', totals[1]]], actions:[{ label:'Play 9 more', primary:true, fn:newGame }], peek:true }));
+        ctr.appendChild(h('div','total', `${res}: ${totals[0]} to ${totals[1]}`)); const b=h('button','btn primary big','Play 9 more'); b.addEventListener('click',()=>{ Result.hide(); newGame(); }); ctr.appendChild(b); }
       wrap.appendChild(ctr);
     }
     ui.status(`<span class="label">Hole ${hole}/${HOLES}</span> ${phase==='cpu' ? (msg || 'Computer is playing…') : msg}`);
@@ -1850,7 +2071,10 @@ function Ratscrew(root, ui){
       else finish(1);
     }
   }
-  function finish(w){ over=true; clear(); msg = w===0 ? '<span class="win">The computer is out of cards. You win!</span>' : '<span class="lose">You ran out of cards. The computer wins.</span>'; render(); }
+  function finish(w){ over=true; clear(); msg = w===0 ? '<span class="win">The computer is out of cards. You win!</span>' : '<span class="lose">You ran out of cards. The computer wins.</span>';
+    Result.show(cpuResult('Ratscrew', w===0, { stamp: w===0 ? 'All 52' : 'Computer wins', line: w===0 ? 'Quickest hands at the table.' : 'You ran out of cards. Watch for sandwiches.',
+      actions:[{ label:'Play again', primary:true, fn:newGame }] }));
+    render(); }
   function afterChange(){
     render();
     const v=pv;
@@ -2091,9 +2315,11 @@ function Gin(root, ui){
     }
     if(phase==='over'){
       if(score[0]>=TARGET || score[1]>=TARGET){
-        const box=h('div','sp-over'); const won=score[0]>score[1];
-        box.innerHTML=`<h3>${won?'You win':'Computer wins'}</h3><p>Final score ${score[0]} to ${score[1]} after ${handNo} hands.</p>`;
-        const b=h('button','btn primary big','New game'); b.addEventListener('click',newGame); box.appendChild(b); wrap.appendChild(box);
+        const won=score[0]>score[1], gap=Math.abs(score[0]-score[1]);
+        Result.show(cpuResult('Gin Rummy', won, { tag:`First to ${TARGET}`, stamp: won ? (score[1]===0 ? 'Shutout' : gap>=50 ? 'Blowout' : 'Game') : 'Computer wins',
+          big:{ n:gap, label: won ? 'points ahead at the finish' : 'points short at the finish' }, stats:[['You', score[0]], ['Computer', score[1]], ['Hands', handNo]],
+          actions:[{ label:'New game', primary:true, fn:newGame }], peek:true }));
+        const b=h('button','btn primary big','New game'); b.addEventListener('click',()=>{ Result.hide(); newGame(); }); ctr.appendChild(b);
       } else { const b=h('button','btn primary big','Next hand'); b.addEventListener('click',()=>{ if(phase==='over') deal(); }); ctr.appendChild(b); }
     }
     wrap.appendChild(ctr);
