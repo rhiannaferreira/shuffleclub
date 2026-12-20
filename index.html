@@ -1595,7 +1595,12 @@ function Memory(root, ui){
       moves++;
       const [a,b]=open;
       if(a.key===b.key){ a.state=b.state='done'; open=[];
-        if(cards.every(x=>x.state==='done')){ done=true; clearInterval(timer); if(best==null || moves<best){ best=moves; store.set('mem-best',best); } } }
+        if(cards.every(x=>x.state==='done')){ done=true; clearInterval(timer);
+        const first = best==null, pb = first || moves<best; if(pb){ best=moves; store.set('mem-best',best); }
+        Result.show({ key:'memory', outcome:'win', kicker:'Memory', tag:'Solo', title:['All','pairs'], stamp: pb && !first ? 'New best' : moves<=12 ? 'Sharp' : null,
+          big:{ n:moves, label:'moves to clear the board' }, stats:[['Time', fmt(secs())], ['Best', `${best} moves`]],
+          line: moves<=10 ? 'That is barely any wrong guesses.' : Result.pick(['Every pair found.', 'Board cleared.']),
+          actions:[{ label:'Shuffle again', primary:true, fn:newGame }] }); } }
       else { lock=true; clearTimeout(flipBack); flipBack=setTimeout(()=>{ a.state=b.state='down'; open=[]; lock=false; render(); }, 1000); }
     }
     render();
