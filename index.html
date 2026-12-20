@@ -1512,7 +1512,10 @@ function Eights(root, ui){
   }
   function pass(){ if(turn!=='p' || !drew || choosing || over) return; msg='You passed.'; endPlayer(true); }
   function endPlayer(){
-    if(!P.length){ over=true; msg='<span class="win">You played your last card. You win!</span>'; return render(); }
+    if(!P.length){ over=true; msg='<span class="win">You played your last card. You win!</span>';
+      Result.show(cpuResult('Crazy Eights', true, { stamp: C.length>=8 ? 'Blowout' : 'Out first', big:{ n:C.length, label:'cards the computer was still holding' },
+        line:'Last card down.', actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true }));
+      return render(); }
     turn='c'; drew=0; render();
     later(() => cpuStep(0), 800);
   }
@@ -1530,7 +1533,10 @@ function Eights(root, ui){
       if(c.r===8){ const counts={}; C.forEach(x=>{ if(x.r!==8) counts[x.s]=(counts[x.s]||0)+1; }); suit = Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0] || SUITS[Math.floor(Math.random()*4)]; msg=`${drewTxt}Computer played an 8 and chose ${suit}.`; }
       else { suit=c.s; msg=`${drewTxt}Computer played ${rankLabel(c.r)}${c.s}.`; }
     }
-    if(!C.length){ over=true; msg='<span class="lose">The computer went out first.</span>'; return render(); }
+    if(!C.length){ over=true; msg='<span class="lose">The computer went out first.</span>';
+      Result.show(cpuResult('Crazy Eights', false, { title: P.length<=2 ? ['So','close'] : ['Beaten'], big:{ n:P.length, label: P.length===1 ? 'card left in your hand' : 'cards left in your hand' },
+        line:'The computer went out first.', actions:[{ label:'Deal again', primary:true, fn:newGame }], peek:true }));
+      return render(); }
     turn='p'; msg += ' Your turn.'; render();
   }
   const render = () => fx.run(paint);
