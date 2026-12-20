@@ -673,6 +673,13 @@ function Speed(root, ui){
     modes.append(cpu, local, online); wrap.appendChild(modes);
     ui.status('Pick a mode to deal in.');
     getRoom().then(r => { room=r; if(!r){ host.disabled=join.disabled=input.disabled=true; onote.textContent='Online play could not load. Check your connection and reopen Speed.'; } });
+    // Invite links look like ?join=ABCD#speed: fill the code in and join straight away.
+    const invited = new URLSearchParams(location.search).get('join');
+    if(invited){
+      history.replaceState(null, '', location.pathname + location.hash);
+      input.value = invited.toUpperCase().slice(0,4);
+      joinGame(input.value);
+    }
   }
 
   // ----- local + host game loop -----
@@ -903,15 +910,24 @@ function Speed(root, ui){
     room = room || await getRoom(); if(!room) return;
     ui.status('Opening a table…');
     const newCode = () => Array.from({length:4}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.floor(Math.random()*23)]).join('');
-    let r=null, code='';
+    let r=null, code='', err=null;
     for(let tries=0; tries<3 && !r; tries++){ // a code can already be taken; draw another
       code = newCode();
-      try{ r = await room.join('speed-' + code.toLowerCase(), {role:'host'}); }catch(e){ r=null; }
+      try{ r = await room.join('speed-' + code.toLowerCase(), {role:'host'}); }catch(e){ r=null; err=e; if(e && e.code!=='taken') break; }
     }
-    if(!r){ ui.status('Could not open a table right now. Check your connection and try again.'); return; }
+    if(!r){ ui.status(err && err.code==='broker' ? 'The online lobby is not answering right now. Give it a minute and try again.' : 'Could not open a table right now. Check your connection and try again.'); return; }
     stop(); mode='host'; net={role:'host', code, room:r, guestPeer:null, unsubs:[]};
     wrap.innerHTML=''; const box=h('div','sp-over');
-    box.innerHTML=`<p class="label" style="color:#3b3546">Your table code</p><div class="code">${code}</div><p>Tell your friend to open this page, choose Speed, then join with this code. The game starts as soon as they arrive.</p>`;
+    box.innerHTML=`<p class="label" style="color:#3b3546">Your table code</p><div class="code">${code}</div><p>Send your friend the invite link, or have them open Speed and type the code. The game starts as soon as they arrive. Keep this screen open.</p>`;
+    const link = location.origin + location.pathname + '?join=' + code + '#speed';
+    const share = h('button','btn primary', navigator.share ? 'Send invite' : 'Copy invite link');
+    share.addEventListener('click', async () => {
+      try{
+        if(navigator.share) await navigator.share({title:'Shuffle Club', text:'Play Speed with me. Table ' + code, url:link});
+        else { await navigator.clipboard.writeText(link); share.textContent='Link copied'; }
+      }catch(e){ if(e && e.name!=='AbortError') ui.status('Copy this link: ' + link); }
+    });
+    box.appendChild(share);
     wrap.appendChild(box); ui.status('Waiting for your friend…');
     net.unsubs.push(r.onPeers(ch => {
       const others = ch.peers.filter(p => !p.sameTab && p.kind==='viewer');
@@ -933,7 +949,13 @@ function Speed(root, ui){
     if(code.length!==4){ ui.status('Table codes are 4 letters.'); return; }
     room = room || await getRoom(); if(!room) return;
     ui.status('Looking for table ' + code + '…');
-    let r; try{ r = await room.join('speed-' + code.toLowerCase(), {role:'guest'}); }catch(e){ ui.status('Could not reach that table. Check the code, and make sure your friend is still on the code screen.'); return; }
+    let r; try{ r = await room.join('speed-' + code.toLowerCase(), {role:'guest'}); }catch(e){
+      const why = e && e.code;
+      ui.status(why==='no-table' ? 'No table ' + code + ' is open. Check the code, and ask your friend to keep the code screen open on their phone.'
+        : why==='broker' ? 'The online lobby is not answering right now. Give it a minute and try again.'
+        : 'Found table ' + code + ' but could not connect to it. Try again, or both switch to the same wifi.');
+      return;
+    }
     stop(); mode='guest'; net={role:'guest', code, room:r, unsubs:[]}; view=null; sel=[null,null]; bindKeys();
     wrap.innerHTML=''; const box=h('div','sp-over'); box.innerHTML=`<div class="code">${code}</div><p>Joined. Waiting for the host to deal…</p>`; wrap.appendChild(box);
     ui.status('Connecting to table ' + code + '…');
