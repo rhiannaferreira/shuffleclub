@@ -1440,7 +1440,10 @@ function War(root, ui){
     const tag = warHere ? (warHere>1 ? `Double war! ` : `War! `) : '';
     msg = winner==='A' ? `<span class="win">${tag}You take ${pile.length} cards.</span>` : `<span class="lose">${tag}Computer takes ${pile.length} cards.</span>`;
     if(!A.length || !B.length){ over=true; auto=false;
-      msg = A.length ? `<span class="win">You collected all 52 cards in ${rounds} rounds.</span>` : `<span class="lose">The computer won after ${rounds} rounds.</span>`; }
+      msg = A.length ? `<span class="win">You collected all 52 cards in ${rounds} rounds.</span>` : `<span class="lose">The computer won after ${rounds} rounds.</span>`;
+      Result.show(cpuResult('War', !!A.length, { stamp: A.length ? 'All 52' : 'Computer wins', big:{ n:rounds, label:'rounds of flipping' },
+        stats:[['Wars', wars], ['Cards', A.length ? '52–0' : '0–52']], line: A.length ? 'Every card in the deck is yours.' : 'The computer took the whole deck.',
+        actions:[{ label:'Deal again', primary:true, fn:newGame }] })); }
     render();
     if(auto && !over) later(flip, 650);
   }
@@ -2055,7 +2058,10 @@ function Ratscrew(root, ui){
       else finish(1);
     }
   }
-  function finish(w){ over=true; clear(); msg = w===0 ? '<span class="win">The computer is out of cards. You win!</span>' : '<span class="lose">You ran out of cards. The computer wins.</span>'; render(); }
+  function finish(w){ over=true; clear(); msg = w===0 ? '<span class="win">The computer is out of cards. You win!</span>' : '<span class="lose">You ran out of cards. The computer wins.</span>';
+    Result.show(cpuResult('Ratscrew', w===0, { stamp: w===0 ? 'All 52' : 'Computer wins', line: w===0 ? 'Quickest hands at the table.' : 'You ran out of cards. Watch for sandwiches.',
+      actions:[{ label:'Play again', primary:true, fn:newGame }] }));
+    render(); }
   function afterChange(){
     render();
     const v=pv;
