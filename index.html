@@ -1807,11 +1807,12 @@ function Holdem(root, ui){
   function paint(){
     wrap.innerHTML='';
     if(busted || P.filter(p=>!p.out).length<2){
-      const box = h('div','sp-over');
       const won = !busted;
-      box.innerHTML = `<h3>${won ? 'Table cleared' : 'Busted'}</h3><p>${won ? `You took every chip in ${handNo} hands.` : `You ran out of chips after ${handNo} hands.`}</p>`;
-      const b=h('button','btn primary big', won ? 'New table' : 'Buy back in'); b.addEventListener('click', newGame); box.appendChild(b);
-      wrap.appendChild(box); ui.status(won ? '<span class="win">Every chip is yours.</span>' : '<span class="lose">Out of chips.</span>'); return;
+      Result.show({ key:'holdem', kicker:"Texas Hold'em", tag:'4 players', outcome: won ? 'win' : 'lose', title: won ? ['Table','cleared'] : ['Busted'],
+        stamp: won ? 'Every chip' : 'Out of chips', big:{ n:handNo, label:'hands played' },
+        line: won ? 'Three opponents, zero chips left between them.' : 'Your stack ran dry. Buy back in and take another seat.',
+        actions:[{ label: won ? 'New table' : 'Buy back in', primary:true, fn:newGame }] });
+      ui.status(won ? '<span class="win">Every chip is yours.</span>' : '<span class="lose">Out of chips.</span>'); return;
     }
     const opps = h('div','pk-opps'); [1,2,3].forEach(i => opps.appendChild(seatEl(P[i], i))); wrap.appendChild(opps);
     const mid = h('div','pk-mid');
@@ -1997,7 +1998,14 @@ function Golf(root, ui){
     if(phase==='end'){
       const ctr=h('div','controls');
       if(hole<HOLES){ const b=h('button','btn primary big',`Tee off hole ${hole+1}`); b.addEventListener('click',()=>{ if(phase!=='end') return; hole++; starter=1-starter; deal(); }); ctr.appendChild(b); }
-      else { const res = totals[0]<totals[1] ? 'You win the round' : totals[0]>totals[1] ? 'Computer wins the round' : 'All square'; ctr.appendChild(h('div','total', `${res}: ${totals[0]} to ${totals[1]}`)); const b=h('button','btn primary big','Play 9 more'); b.addEventListener('click',newGame); ctr.appendChild(b); }
+      else { const res = totals[0]<totals[1] ? 'You win the round' : totals[0]>totals[1] ? 'Computer wins the round' : 'All square';
+        const gap = Math.abs(totals[0]-totals[1]);
+        Result.show(totals[0]===totals[1] ? { key:'golf', kicker:'Golf', tag:'9 holes', outcome:'draw', title:['All','square'], stamp:'Level',
+            big:{ n:totals[0], label:'strokes each after nine' }, actions:[{ label:'Play 9 more', primary:true, fn:newGame }], peek:true }
+          : cpuResult('Golf', totals[0]<totals[1], { tag:'9 holes', stamp: totals[0]<totals[1] ? (gap>=15 ? 'Blowout' : 'Low card') : 'Computer wins',
+            big:{ n:gap, label: totals[0]<totals[1] ? (gap===1 ? 'stroke clear' : 'strokes clear') : (gap===1 ? 'stroke behind' : 'strokes behind') },
+            stats:[['You', totals[0]], ['Computer', totals[1]]], actions:[{ label:'Play 9 more', primary:true, fn:newGame }], peek:true }));
+        ctr.appendChild(h('div','total', `${res}: ${totals[0]} to ${totals[1]}`)); const b=h('button','btn primary big','Play 9 more'); b.addEventListener('click',()=>{ Result.hide(); newGame(); }); ctr.appendChild(b); }
       wrap.appendChild(ctr);
     }
     ui.status(`<span class="label">Hole ${hole}/${HOLES}</span> ${phase==='cpu' ? (msg || 'Computer is playing…') : msg}`);
@@ -2307,9 +2315,11 @@ function Gin(root, ui){
     }
     if(phase==='over'){
       if(score[0]>=TARGET || score[1]>=TARGET){
-        const box=h('div','sp-over'); const won=score[0]>score[1];
-        box.innerHTML=`<h3>${won?'You win':'Computer wins'}</h3><p>Final score ${score[0]} to ${score[1]} after ${handNo} hands.</p>`;
-        const b=h('button','btn primary big','New game'); b.addEventListener('click',newGame); box.appendChild(b); wrap.appendChild(box);
+        const won=score[0]>score[1], gap=Math.abs(score[0]-score[1]);
+        Result.show(cpuResult('Gin Rummy', won, { tag:`First to ${TARGET}`, stamp: won ? (score[1]===0 ? 'Shutout' : gap>=50 ? 'Blowout' : 'Game') : 'Computer wins',
+          big:{ n:gap, label: won ? 'points ahead at the finish' : 'points short at the finish' }, stats:[['You', score[0]], ['Computer', score[1]], ['Hands', handNo]],
+          actions:[{ label:'New game', primary:true, fn:newGame }], peek:true }));
+        const b=h('button','btn primary big','New game'); b.addEventListener('click',()=>{ Result.hide(); newGame(); }); ctr.appendChild(b);
       } else { const b=h('button','btn primary big','Next hand'); b.addEventListener('click',()=>{ if(phase==='over') deal(); }); ctr.appendChild(b); }
     }
     wrap.appendChild(ctr);
