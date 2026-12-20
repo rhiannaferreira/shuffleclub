@@ -1351,7 +1351,9 @@ function Blackjack(root, ui){
   function next(){
     if(phase!=='done') return;
     P=[];D=[]; phase='bet'; bet=Math.min(lastBet, bank);
-    if(bank<5){ bank=500; bet=25; result='Out of chips, so the house spotted you 500.'; store.set('bj-bank',bank);}
+    if(bank<5){ bank=500; bet=25; result='Out of chips, so the house spotted you 500.'; store.set('bj-bank',bank);
+      Result.show({ key:'bj-broke', kicker:'Blackjack', tag:'vs dealer', outcome:'lose', title:['Cleaned','out'], stamp:'House wins',
+        big:{ n:500, label:'fresh chips, on the house' }, line:'You lost the lot. Take the stake and try again.', actions:[{ label:'Back to the table', primary:true, fn:() => {} }], peek:true }); }
     fx.sweep('tray'); render();
   }
   function seat(label, hand, showTotal){
